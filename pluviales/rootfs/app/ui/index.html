@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Llars Pluviales</title>
+<link rel="stylesheet" href="styles.css?v={{VERSION}}">
+</head>
+<body>
+<nav class="navbar">
+  <span class="brand">Llars Pluviales<small>{{VERSION}}</small></span>
+  <div class="nav-tabs" role="tablist">
+    <button type="button" role="tab" data-tab="tPanel" aria-selected="true">Panel</button>
+    <button type="button" role="tab" data-tab="tReg" aria-selected="false">Registro</button>
+    <button type="button" role="tab" data-tab="tAdv" aria-selected="false">Avanzado</button>
+  </div>
+</nav>
+
+<!-- Panel -->
+<main class="page" id="tPanel">
+  <div class="cab"><h2>Depósito de pluviales</h2><span class="chip" id="pConn">…</span></div>
+  <div class="banner warn" id="simBanner" hidden><b>Simulador activo.</b> Los valores son de mentira y no se manda ninguna bomba real.</div>
+  <div class="banner danger" id="cfgBanner" hidden></div>
+  <div class="esq" id="esq" aria-live="off"></div>
+  <div class="frase"><b id="fT">…</b><span id="fP"></span></div>
+
+  <section class="panel sim" id="simCard" hidden>
+    <div class="st-row"><p class="st">Simulador</p><span class="tag warn">Beta</span></div>
+    <div class="simgrid">
+      <div class="simrow"><span class="lab"><label for="sGrifos">Grifos abiertos</label><button class="info" type="button" data-tip="Cuánta agua se gasta en la casa. Con más grifos abiertos la presión baja más rápido y la bomba arranca más a menudo." aria-label="Más información">i</button></span>
+        <input id="sGrifos" type="range" min="0" max="100" step="5"><output id="oGrifos" class="num"></output></div>
+      <div class="simrow"><span class="lab"><label for="sLluvia">Lluvia</label><button class="info" type="button" data-tip="Agua que entra al depósito. Sirve para ver cómo se rearma la bomba después de un nivel bajo." aria-label="Más información">i</button></span>
+        <input id="sLluvia" type="range" min="0" max="100" step="5"><output id="oLluvia" class="num"></output></div>
+      <div class="simrow"><span class="lab">Velocidad<button class="info" type="button" data-tip="Acelera el tiempo del simulador para ver un ciclo entero sin esperar. Los tiempos mínimos se cuentan en tiempo simulado." aria-label="Más información">i</button></span>
+        <div class="sw" role="group" aria-label="Velocidad" id="sVel"><button type="button" data-v="1">×1</button><button type="button" data-v="5">×5</button><button type="button" data-v="20">×20</button></div></div>
+    </div>
+    <p class="st" style="margin-top:14px">Provocar</p>
+    <div class="simbtns">
+      <button class="tg" type="button" data-accion="vaciar">Vaciar el depósito</button>
+      <button class="tg" type="button" data-sim="averia_nivel" aria-pressed="false">Sensor de nivel averiado</button>
+      <button class="tg" type="button" data-sim="averia_presion" aria-pressed="false">Sensor de presión averiado</button>
+      <button class="tg" type="button" data-sim="sin_comunicacion" aria-pressed="false">Sin comunicación</button>
+      <button class="tg" type="button" data-sim="sin_corriente" aria-pressed="false">MA01 sin corriente</button>
+      <button class="tg" type="button" data-accion="reiniciar">Reiniciar el control</button>
+    </div>
+    <p class="simnota">Mientras el simulador está activo, el complemento no se conecta al MA01 ni mueve ningún relé. Se cambia en Avanzado → Conexión.</p>
+  </section>
+
+  <div class="dos">
+    <section class="panel">
+      <div class="st-row"><p class="st">Ajustes</p>
+        <button class="btn sec lock" type="button" id="bAjEditar"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="4.5" y="10" width="15" height="11" rx="2.5" fill="currentColor"/></svg>Editar</button></div>
+      <div class="fila modo"><span class="k">Modo<button class="info" type="button" data-tip="Apagado: la bomba nunca arranca (con este modo viene recién instalado). Automático: arranca y para según la presión; el nivel bajo y un sensor averiado la paran." aria-label="Más información">i</button></span>
+        <div class="sw" role="group" aria-label="Modo" id="modoSw"><button type="button" data-m="apagado">Apagado</button><button type="button" data-m="automatico">Automático</button></div>
+      </div>
+      <div id="ajustes"></div>
+      <div class="aplicar" id="aplicar" hidden><span id="aplTxt">Sin cambios</span><button class="btn sec" type="button" id="bDescartar">Cancelar</button><button class="btn" type="button" id="bAplicar">Aplicar</button></div>
+      <div class="err" id="ajErr" hidden></div>
+    </section>
+    <section class="panel">
+      <p class="st">Entradas y salidas</p>
+      <table><thead><tr><th>Entrada</th><th>Sensor</th><th class="r">Corriente</th><th class="r">Valor</th></tr></thead><tbody id="tbAI"></tbody></table>
+      <table style="margin-top:12px"><thead><tr><th>Salida</th><th>Manda</th><th class="r">Estado</th></tr></thead><tbody id="tbDO"></tbody></table>
+    </section>
+  </div>
+</main>
+
+<!-- Registro -->
+<main class="page" id="tReg" hidden>
+  <section class="panel">
+    <p class="st">Registro</p>
+    <div class="chips" role="group" aria-label="Filtro">
+      <button class="chip-btn" type="button" data-f="" aria-pressed="true">Todo</button>
+      <button class="chip-btn" type="button" data-f="bomba" aria-pressed="false">Arranques y paros</button>
+      <button class="chip-btn" type="button" data-f="aviso" aria-pressed="false">Avisos y conexión</button>
+      <button class="chip-btn" type="button" data-f="ajuste" aria-pressed="false">Cambios de ajustes</button>
+      <button class="chip-btn" type="button" data-f="sim" aria-pressed="false">Simulador</button>
+    </div>
+    <div class="reg"><table><thead><tr><th>Hora</th><th>Tipo</th><th>Qué ha pasado</th></tr></thead><tbody id="tbReg"></tbody></table></div>
+  </section>
+</main>
+
+<!-- Avanzado -->
+<main class="page" id="tAdv" hidden>
+  <div class="cab"><h2>Avanzado</h2>
+    <div class="barra-ed">
+      <button class="btn sec lock" type="button" id="bEditar"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="4.5" y="10" width="15" height="11" rx="2.5" fill="currentColor"/></svg>Editar</button>
+      <button class="btn" type="button" id="bGuardar" hidden>Guardar</button><button class="btn sec" type="button" id="bCancelar" hidden>Cancelar</button>
+    </div>
+  </div>
+  <div class="err" id="advErr" hidden></div>
+  <div class="ok-txt" id="advOk" hidden></div>
+  <div class="adv-grid" id="advForm">
+    <section class="panel">
+      <p class="st">Conexión</p>
+      <div class="campo"><span class="lab"><label for="aOrigen">Origen de los datos</label><button class="info" type="button" data-tip="Simulador: el complemento funciona con un depósito y una bomba de mentira, sin tocar el MA01. MA01 real: lee los sensores y manda el contactor de verdad." aria-label="Más información">i</button></span>
+        <select id="aOrigen" name="origen" disabled><option value="simulador">Simulador</option><option value="real">MA01 real</option></select></div>
+      <div class="campo"><span class="lab"><label for="aHost">Conversor DR134</label><button class="info" type="button" data-tip="IP del conversor Ethernet–RS485 en la red de la casa. El conversor tiene que ser solo para este MA01." aria-label="Más información">i</button></span><input id="aHost" name="host" disabled></div>
+      <div class="campo"><span class="lab"><label for="aPuerto">Puerto</label><button class="info" type="button" data-tip="Puerto TCP del conversor. De fábrica, 502." aria-label="Más información">i</button></span><input id="aPuerto" name="puerto" inputmode="numeric" disabled></div>
+      <div class="campo"><span class="lab"><label for="aDir">Dirección del MA01</label><button class="info" type="button" data-tip="Dirección Modbus del módulo. De fábrica es 32 (todos los interruptores arriba)." aria-label="Más información">i</button></span><input id="aDir" name="direccion" inputmode="numeric" disabled></div>
+      <div class="campo"><span class="lab">Módulo detectado<button class="info" type="button" data-tip="Modelo leído del propio MA01. Si no es uno conocido, el complemento no manda la bomba." aria-label="Más información">i</button></span><span class="tag mut" id="aModelo" style="justify-self:start;white-space:normal">—</span></div>
+      <div><button class="btn sec" type="button" id="bProbar">Probar conexión</button></div>
+      <div class="prueba" id="prueba"></div>
+    </section>
+    <section class="panel">
+      <p class="st">Sensores</p>
+      <div class="campo"><span class="lab"><label for="aAINivel">Sensor de nivel</label><button class="info" type="button" data-tip="Entrada analógica del MA01 donde está conectado el sensor de nivel (4-20 mA)." aria-label="Más información">i</button></span>
+        <select id="aAINivel" name="ai_nivel" disabled><option value="1">AI1</option><option value="2">AI2</option><option value="3">AI3</option><option value="4">AI4</option></select></div>
+      <div class="campo"><span class="lab">Rango del nivel<button class="info" type="button" data-tip="Altura de agua en cm que da el sensor a 4 mA y a 20 mA. Ejemplo: sonda de 2,5 m colgada a ras del fondo → 0 y 250." aria-label="Más información">i</button></span>
+        <div class="rango">4 mA<input name="nivel_4ma" inputmode="decimal" disabled aria-label="cm a 4 mA">20 mA<input name="nivel_20ma" inputmode="decimal" disabled aria-label="cm a 20 mA"></div></div>
+      <div class="campo"><span class="lab"><label for="aAIPres">Sensor de presión</label><button class="info" type="button" data-tip="Entrada analógica del MA01 donde está conectado el sensor de presión (4-20 mA)." aria-label="Más información">i</button></span>
+        <select id="aAIPres" name="ai_presion" disabled><option value="1">AI1</option><option value="2">AI2</option><option value="3">AI3</option><option value="4">AI4</option></select></div>
+      <div class="campo"><span class="lab">Rango de la presión<button class="info" type="button" data-tip="Presión en bar que da el sensor a 4 mA y a 20 mA. Viene en la placa del sensor, por ejemplo 0-10 bar." aria-label="Más información">i</button></span>
+        <div class="rango">4 mA<input name="presion_4ma" inputmode="decimal" disabled aria-label="bar a 4 mA">20 mA<input name="presion_20ma" inputmode="decimal" disabled aria-label="bar a 20 mA"></div></div>
+    </section>
+    <section class="panel">
+      <p class="st">Bomba</p>
+      <div class="campo"><span class="lab"><label for="aDO">Salida del contactor</label><button class="info" type="button" data-tip="Salida a relé del MA01 que alimenta la bobina del contactor de la bomba. Las otras salidas no se tocan nunca." aria-label="Más información">i</button></span>
+        <select id="aDO" name="rele" disabled><option value="1">DO1</option><option value="2">DO2</option><option value="3">DO3</option><option value="4">DO4</option></select></div>
+    </section>
+  </div>
+</main>
+<script src="app.js?v={{VERSION}}"></script>
+</body>
+</html>
