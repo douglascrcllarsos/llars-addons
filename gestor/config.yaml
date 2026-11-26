@@ -1,5 +1,5 @@
 name: Llars Control
-version: "0.15.0"
+version: "0.16.0"
 slug: gestor
 image: "ghcr.io/douglascrcllarsos/llars-control-{arch}"
 description: Aerotermia Samsung (NASA), motor de clima y gestión de la instalación
@@ -36,6 +36,7 @@ options:
   escritura_habilitada: true
   maquinas: []
   modulo_vmc: false
+  modulo_fotovoltaica: false
   vmc:
     alias: "VMC"
     conexion:
@@ -67,6 +68,7 @@ schema:
         dispositivo: str?
       acs_instalado: bool?
   modulo_vmc: bool
+  modulo_fotovoltaica: bool
   vmc:
     alias: str?
     conexion:

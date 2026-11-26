@@ -5,6 +5,12 @@ Todos los cambios notables en este proyecto están documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## 0.16.0 — 2026-11-26
+
+### Añadido
+- **Módulo Fotovoltaica (beta).** Lee y ajusta un inversor híbrido GoodWe GW12K-ES-C10 por Modbus TCP. Nueva opción `modulo_fotovoltaica`; el inversor se da de alta desde el panel (búsqueda en la red, modelo y nombre), sin escribirlo en la configuración del add-on y sin reiniciar. Pestaña «Fotovoltaica» con tres secciones: **Panel** (esquema con paneles, batería, red y casa alrededor del inversor, lecturas por tema, ajustes, modo y franjas horarias), **Registro** y **Avanzado** (datos del inversor y todos sus registros). Cada cambio se comprueba contra el rango y el techo del equipo, se relee para confirmarlo y, si no queda, se intenta volver al valor anterior.
+- El módulo está **en beta** y lo dice en el menú («Fotovoltaica · beta»). No crea entidades en Home Assistant ni publica en MQTT, y admite un solo inversor de este modelo. Todos los ajustes, el modo y las franjas se pueden cambiar, pero las escrituras aún no se han probado una a una en el equipo real: no activar el módulo en una instalación sin hablarlo antes. Queda por decidir qué podrá ver y tocar el cliente desde Home Assistant.
+
 ## 0.15.0 — 2026-11-19
 
 ### Añadido
