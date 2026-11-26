@@ -24,7 +24,7 @@ class MA01Simulado:
         self.presion = 2.6
         self.grifos = 30           # %
         self.lluvia = 0            # %
-        self.velocidad = 5
+        self.velocidad = 1          # tiempo real; ×5 y ×20 se eligen en el panel
         self.averia_nivel = False
         self.averia_presion = False
         self.sin_comunicacion = False

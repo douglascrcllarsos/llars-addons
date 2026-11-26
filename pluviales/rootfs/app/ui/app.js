@@ -144,6 +144,9 @@ function pintaSim() {
   }
   $('oGrifos').textContent = $('sGrifos').value + ' %'; $('oLluvia').textContent = $('sLluvia').value + ' %';
   qa('#sVel button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === S.velocidad));
+  const vel = S.velocidad, mm = V.ajustes.marcha_min_s;
+  $('velNota').hidden = vel === 1;
+  $('velNota').textContent = vel === 1 ? '' : `A ×${vel} el tiempo va ${vel} veces más rápido: los tiempos del panel y del registro son del simulador. Una marcha mínima de ${mm} s dura unos ${f(mm / vel, mm % vel ? 1 : 0)} s de reloj.`;
   qa('[data-sim]').forEach(b => b.setAttribute('aria-pressed', !!S[b.dataset.sim]));
 }
 const simOrden = async d => { try { await api('api/simulador', d); await refrescar(); } catch (e) { /* se ve en el siguiente refresco */ } };

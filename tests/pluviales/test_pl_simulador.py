@@ -79,3 +79,8 @@ def test_vaciar():
     s = MA01Simulado(Instalacion())
     s.vaciar()
     assert s.nivel < 30
+
+
+def test_velocidad_por_defecto_x1():
+    """A ×5 la marcha mínima de 20 s duraba 4 s de reloj y parecía no respetarse (Douglas, 26/11)."""
+    assert MA01Simulado(Instalacion()).velocidad == 1
