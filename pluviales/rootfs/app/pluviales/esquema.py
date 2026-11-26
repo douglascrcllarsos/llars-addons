@@ -42,7 +42,9 @@ def _n(v, d=1) -> str:
 
 
 def _edad(seg) -> str:
-    seg = int(seg or 0)
+    if seg is None:
+        return "—"
+    seg = int(seg)
     return f"{seg} s" if seg < 60 else f"{seg // 60} min" if seg < 3600 else f"{seg // 3600} h"
 
 
@@ -203,6 +205,8 @@ def svg(v: dict, geometria: str = "ancho") -> str:
             f'<rect width="{W}" height="{H}" fill="#0b1015" opacity=".72"/>'
             f'<rect x="{W / 2 - 130}" y="{H / 2 - 31}" width="260" height="62" rx="8" fill="{BOX}" stroke="{DANGER}" stroke-width="1.5"/>'
             f'<text x="{W / 2}" y="{H / 2 - 3}" text-anchor="middle" style="font-size:18px;font-weight:700;letter-spacing:2px;fill:{T_ND}">SIN CONEXIÓN</text>'
-            f'<text class="pie" x="{W / 2}" y="{H / 2 + 17}" text-anchor="middle">Último dato hace {_edad(v["hace_s"])} · la salida se queda como está</text>')
+            f'<text class="pie" x="{W / 2}" y="{H / 2 + 17}" text-anchor="middle">'
+            + ("Todavía sin datos del MA01" if v["hace_s"] is None else f'Último dato hace {_edad(v["hace_s"])} · la salida se queda como está')
+            + '</text>')
     partes.append("</svg>")
     return "".join(partes)

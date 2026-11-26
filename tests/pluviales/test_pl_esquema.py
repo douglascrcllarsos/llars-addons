@@ -39,3 +39,8 @@ def test_averias_y_sin_conexion():
     assert "SENSOR DE PRESIÓN AVERIADO" in s and "—" in s
     s = svg(VISTA | {"conectado": False, "hace_s": 42}, "ancho")
     assert "SIN CONEXIÓN" in s and "42 s" in s
+
+
+def test_sin_datos_todavia():
+    s = svg(VISTA | {"conectado": False, "hace_s": None, "nivel": None, "presion": None, "ma_nivel": None, "ma_presion": None}, "ancho")
+    assert "Todavía sin datos del MA01" in s and "hace 0 s" not in s
