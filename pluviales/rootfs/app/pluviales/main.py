@@ -27,6 +27,8 @@ MODELOS_ACEPTADOS = ("XACX0440", "AACX2240")
 SIN_CONEXION_S = 5
 REINTENTO_ARRANQUE_S = 30
 COMPROBACION_CONFIG_S = 600
+RECUPERACION_SENSOR_S = 10   # un sensor averiado tiene que dar señal válida 10 s seguidos
+TIMEOUT_SOLTAR_S = 3
 VELOCIDADES = (1, 5, 20)
 NOMBRES_AJUSTES = {
     "modo": ("Modo", ""), "presion_arranque": ("Presión de arranque", " bar"), "presion_paro": ("Presión de paro", " bar"),
@@ -61,6 +63,9 @@ class Aplicacion:
         self.ajustes = Ajustes.cargar(self.datos / "ajustes.json")
         self.reg = Registro(self.datos / "registro.jsonl")
         self._t_sim = 0.0
+        # El ciclo y los cambios de instalación no se pisan: un cambio a medias de un
+        # ciclo mezclaría el MA01 viejo con el nuevo.
+        self._lock = asyncio.Lock()
         self._montar()
 
     # ---------- montaje según el origen ----------
@@ -81,6 +86,7 @@ class Aplicacion:
         self.t_ok_real = None
         self.conectado = True
         self.averias = (False, False)
+        self._t_en_rango = [None, None]
         self.control = Control(self.ahora(), "apagado" if self.ajustes.modo == "apagado" else "espera")
         self.decision_bomba = False
         self._t_config = self.ahora()
@@ -109,6 +115,12 @@ class Aplicacion:
             if not any(m in modelo for m in MODELOS_ACEPTADOS):
                 self._fallo_config(f"Modelo de módulo no soportado: {modelo or 'sin nombre'}. No se manda la bomba.")
                 return False
+            if "AACX2240" in modelo and max(self.inst.ai_nivel, self.inst.ai_presion) > 2:
+                cual = "nivel" if self.inst.ai_nivel > 2 else "presión"
+                n = self.inst.ai_nivel if self.inst.ai_nivel > 2 else self.inst.ai_presion
+                self._fallo_config(f"El {modelo} solo tiene AI1 y AI2: el sensor de {cual} está en AI{n}. "
+                                   "Cámbialo en Avanzado.")
+                return False
             await self.ma01.rele(rele, False)
             await self.ma01.configurar(rele)
         except ErrorConfiguracion as e:
@@ -136,6 +148,10 @@ class Aplicacion:
 
     # ---------- un ciclo ----------
     async def ciclo(self) -> None:
+        async with self._lock:
+            await self._ciclo()
+
+    async def _ciclo(self) -> None:
         if self.sim:
             self._t_sim += 1
             self.sim.avanzar(1)
@@ -150,11 +166,13 @@ class Aplicacion:
 
         lectura = None
         try:
-            ma = await self.ma01.leer_ai_ma(4)
+            # Solo los canales que se usan: el AACX2240 tiene 2 AI.
+            n = max(self.inst.ai_nivel, self.inst.ai_presion)
+            ma = list(await self.ma01.leer_ai_ma(n)) + [None] * (4 - n)
             reles = await self.ma01.leer_reles()
             self.ma, self.reles = ma, reles
             self.t_ok, self.t_ok_real = t, time.monotonic()
-            lectura = self._lectura(ma, reles[rele])
+            lectura = self._lectura(ma, reles[rele], t)
         except FALLOS as e:
             log.debug("lectura: %r", e)
 
@@ -186,10 +204,22 @@ class Aplicacion:
             except FALLOS:
                 pass
 
-    def _lectura(self, ma: list[float], rele_on: bool) -> Lectura:
+    def _averiado(self, k: int, ma: float, t: float) -> bool:
+        """Avería al momento; recuperación solo tras RECUPERACION_SENSOR_S seguidos en rango,
+        para que un cable flojo no haga arrancar y parar el contactor."""
+        if escala.sensor_averiado(ma):
+            self._t_en_rango[k] = None
+            return True
+        if not self.averias[k]:
+            return False
+        if self._t_en_rango[k] is None:
+            self._t_en_rango[k] = t
+        return t - self._t_en_rango[k] < RECUPERACION_SENSOR_S
+
+    def _lectura(self, ma: list[float], rele_on: bool, t: float) -> Lectura:
         i = self.inst
         ma_n, ma_p = ma[i.ai_nivel - 1], ma[i.ai_presion - 1]
-        an, ap = escala.sensor_averiado(ma_n), escala.sensor_averiado(ma_p)
+        an, ap = self._averiado(0, ma_n, t), self._averiado(1, ma_p, t)
         if (an, ap) != self.averias:
             for nombre, antes, ahora in (("nivel", self.averias[0], an), ("presión", self.averias[1], ap)):
                 if ahora != antes:
@@ -216,7 +246,8 @@ class Aplicacion:
             t=time.time(), nivel=nivel, ma_nivel=ma_n, presion=presion, ma_presion=ma_p, rele=rele,
             bombea=rele and (self.sim.bombea if self.sim else True),
             modo=a.modo, estado=self.control.estado, averia_nivel=self.averias[0], averia_presion=self.averias[1],
-            conectado=self.conectado and self.t_ok_real is not None, simulador=self.sim is not None,
+            conectado=self.conectado and self.t_ok_real is not None and self.listo, simulador=self.sim is not None,
+            sin_control=not self.listo and self.error_config is not None,
             arranque=a.presion_arranque, paro=a.presion_paro, minimo=a.nivel_minimo, rearme=a.nivel_rearme,
             nivel_max=max(i.nivel_4ma, i.nivel_20ma), ai_nivel=i.ai_nivel, ai_presion=i.ai_presion,
             hace_s=None if self.t_ok_real is None else time.monotonic() - self.t_ok_real)
@@ -268,8 +299,11 @@ class Aplicacion:
         return svg(self._vista_esquema(), geometria)
 
     def firma_esquema(self) -> tuple:
+        """Lo que se ve en el esquema, a la resolución con que se ve (sin el ruido de los mA)."""
         v = self._vista_esquema()
-        return tuple(round(x, 1) if isinstance(x, float) else x for k, x in sorted(v.items()) if k not in ("t", "hace_s"))
+        v["nivel"] = None if v["nivel"] is None else round(v["nivel"])
+        v["presion"] = None if v["presion"] is None else round(v["presion"], 1)
+        return tuple((k, x) for k, x in sorted(v.items()) if k not in ("t", "hace_s", "ma_nivel", "ma_presion"))
 
     def registro(self, n: int, tipo, q) -> list[dict]:
         return self.reg.lineas(n, tipo, q)
@@ -296,12 +330,32 @@ class Aplicacion:
             self.reg.anadir("aviso", f"Cambio desde HA rechazado: {error}")
 
     async def cambiar_instalacion(self, datos: dict) -> str | None:
+        async with self._lock:
+            return await self._cambiar_instalacion(datos)
+
+    async def _soltar_salida(self) -> None:
+        """Antes de cambiar de MA01, de salida o de origen: la salida que se deja de mandar, a OFF."""
+        if self.sim is not None or not self.listo:
+            return
+        try:
+            await asyncio.wait_for(self.ma01.rele(self.inst.rele - 1, False), TIMEOUT_SOLTAR_S)
+            self.reg.anadir("bomba", f"DO{self.inst.rele} en OFF antes de cambiar la instalación.")
+        except FALLOS:
+            self.reg.anadir("aviso", f"No se ha podido apagar DO{self.inst.rele} antes del cambio: "
+                                     "comprueba en el cuadro que la bomba no se queda en marcha.")
+
+    async def _cambiar_instalacion(self, datos: dict) -> str | None:
         nuevo, error = self.inst.cambiar(datos)
         if error:
             return error
         if nuevo == self.inst:
             return None
         cambia_origen = nuevo.origen != self.inst.origen
+        await self._soltar_salida()
+        if cambia_origen and nuevo.origen == "real" and self.ajustes.modo != "apagado":
+            self.ajustes = self.ajustes.cambiar({"modo": "apagado"})[0]
+            self.ajustes.guardar(self.datos / "ajustes.json")
+            self.reg.anadir("ajuste", "Modo: Apagado al pasar al MA01 real. Pásalo a Automático cuando la instalación esté comprobada.")
         self.reg.anadir("ajuste", "Origen de los datos: " + ("Simulador. El complemento deja de conectarse al MA01."
                                                              if nuevo.origen == "simulador" else "MA01 real. El simulador se apaga.")
                         if cambia_origen else "Configuración de la instalación guardada (Avanzado).")
@@ -349,14 +403,27 @@ class Aplicacion:
                 return "Orden del simulador desconocida."
         return None
 
-    async def probar_conexion(self) -> str:
-        if self.sim:
-            return "Con el simulador activo no se prueba la conexión. Cambia a «MA01 real» y guarda."
+    async def probar_conexion(self, datos: dict | None = None) -> str:
+        """Prueba la conexión con los datos del formulario (sin guardar ni cambiar de origen)."""
+        campos = {k: v for k, v in (datos or {}).items() if k in ("host", "puerto", "direccion")}
+        if not campos and self.sim:
+            return "Escribe la IP del DR134 y la dirección del MA01 para probar la conexión."
+        inst, error = self.inst.cambiar({**campos, "origen": "real"})
+        if error:
+            return error
+        ma = self.fabrica(inst)
         try:
-            modelo = await self.ma01.modelo()
+            modelo = await asyncio.wait_for(ma.modelo(), 5)
         except FALLOS:
-            return f"Sin respuesta de {self.inst.host}:{self.inst.puerto} (dirección {self.inst.direccion})."
-        return f"Responde {modelo} en la dirección {self.inst.direccion}."
+            return f"Sin respuesta de {inst.host}:{inst.puerto} (dirección {inst.direccion})."
+        finally:
+            cliente = getattr(ma, "cliente", None)
+            if cliente is not None and hasattr(cliente, "cerrar") and ma is not self.ma01:
+                try:
+                    await cliente.cerrar()
+                except Exception:   # noqa: BLE001
+                    pass
+        return f"Responde {modelo} en la dirección {inst.direccion}."
 
 
 # ---------- tareas de larga duración ----------
@@ -390,15 +457,15 @@ async def bucle_mqtt(app: Aplicacion) -> None:
                         await app.mando_mqtt(str(m.topic), m.payload.decode("utf-8", "replace"))
 
                 tarea = asyncio.create_task(recibir())
-                enviados, firma_img, t_img = {}, None, 0.0
+                enviados, t_envio, firma_img, t_img = {}, {}, None, float("-inf")
                 try:
                     while True:
-                        for k, val in mqtt_pub.estados(app.vista_mqtt()).items():
-                            if enviados.get(k) != val:
-                                await pub.publicar(k, val)
-                                enviados[k] = val
+                        ahora = time.monotonic()
+                        for k, val in mqtt_pub.pendientes(mqtt_pub.estados(app.vista_mqtt()), enviados, t_envio, ahora).items():
+                            await pub.publicar(k, val)
+                            enviados[k], t_envio[k] = val, ahora
                         firma = app.firma_esquema()
-                        if firma != firma_img and time.monotonic() - t_img >= 5:
+                        if firma != firma_img and ahora - t_img >= 30:
                             await pub.publicar("esquema", app.esquema("ancho"))
                             await pub.publicar("esquema_vertical", app.esquema("vertical"))
                             firma_img, t_img = firma, time.monotonic()

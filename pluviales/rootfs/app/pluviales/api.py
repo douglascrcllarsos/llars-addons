@@ -68,8 +68,9 @@ def crear_app(servicio, ui_dir) -> web.Application:
     async def simulador(request):
         return _respuesta(servicio.orden_simulador(await _cuerpo(request)))
 
-    async def probar(_):
-        return web.json_response({"texto": await servicio.probar_conexion()})
+    async def probar(request):
+        datos = await _cuerpo(request) if request.can_read_body else {}
+        return web.json_response({"texto": await servicio.probar_conexion(datos)})
 
     app.router.add_get("/", index)
     app.router.add_get("/api/estado", estado)

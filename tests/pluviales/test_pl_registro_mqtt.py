@@ -64,5 +64,5 @@ def test_estados():
     e = mp.estados(v)
     assert e["nivel"] == "182" and e["presion"] == "unknown" and e["bomba"] == "ON"
     assert e["estado"] == "En marcha" and e["modo"] == "Automático" and e["conexion"] == "ON"
-    assert e["averia_nivel"] == "No" and e["averia_presion"] == "Sí" and e["ma_nivel"] == "15.68"
+    assert e["averia_nivel"] == "No" and e["averia_presion"] == "Sí" and e["ma_nivel"] == "15.7"
     assert e["simulador"] == "Sí" and e["presion_paro"] == "3.0" and e["nivel_minimo"] == "30"

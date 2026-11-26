@@ -181,7 +181,8 @@ $('bGuardar').onclick = async () => {
 };
 $('bProbar').onclick = async () => {
   $('prueba').textContent = 'Probando…';
-  try { $('prueba').textContent = (await api('api/probar', {})).texto; } catch (e) { $('prueba').textContent = e.message; }
+  const d = {}; ['host', 'puerto', 'direccion'].forEach(k => d[k] = document.querySelector(`#advForm [name=${k}]`).value);
+  try { $('prueba').textContent = (await api('api/probar', d)).texto; } catch (e) { $('prueba').textContent = e.message; }
 };
 
 // ---------- registro ----------

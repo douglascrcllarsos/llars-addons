@@ -59,7 +59,9 @@ def _chips(v: dict, x0: float, y0: float, ancho: float) -> str:
     if v["simulador"]:
         lista.append(("SIMULADOR", "warn"))
     lista.append(("MODO: AUTOMÁTICO" if v["modo"] == "automatico" else "MODO: APAGADO", "mut"))
-    if v["estado"] in ESTADO:
+    if v.get("sin_control"):
+        lista.append(("SIN CONTROL", "bad"))
+    elif v["estado"] in ESTADO:
         lista.append((ESTADO[v["estado"]], {"marcha": "on", "nivel_bajo": "warn"}.get(v["estado"], "mut")))
     an, ap = v["averia_nivel"], v["averia_presion"]
     lista.append(("SENSORES AVERIADOS", "bad") if an and ap else ("SENSOR DE NIVEL AVERIADO", "bad") if an

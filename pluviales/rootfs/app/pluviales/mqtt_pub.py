@@ -84,16 +84,34 @@ def estados(v: dict) -> dict[str, str]:
     """Vista del complemento → payload de cada entidad (formato de HA, punto decimal)."""
     si = lambda b: "Sí" if b else "No"  # noqa: E731
     return {
-        "nivel": _num(v["nivel"], 0), "presion": _num(v["presion"], 2),
+        "estado": "Sin control" if v.get("sin_control") else ESTADOS[v["estado"]],
+        "nivel": _num(v["nivel"], 0), "presion": _num(v["presion"], 1),
         "bomba": "ON" if v["rele"] else "OFF",
-        "estado": ESTADOS[v["estado"]], "modo": MODOS[v["modo"]],
+        "modo": MODOS[v["modo"]],
         "conexion": "ON" if v["conectado"] else "OFF",
         "averia_nivel": si(v["averia_nivel"]), "averia_presion": si(v["averia_presion"]),
-        "ma_nivel": _num(v["ma_nivel"], 2), "ma_presion": _num(v["ma_presion"], 2),
+        "ma_nivel": _num(v["ma_nivel"], 1), "ma_presion": _num(v["ma_presion"], 1),
         "simulador": si(v["simulador"]),
         "presion_arranque": _num(v["arranque"], 1), "presion_paro": _num(v["paro"], 1),
         "nivel_minimo": _num(v["minimo"], 0), "nivel_rearme": _num(v["rearme"], 0),
     }
+
+
+MEDIDAS = ("nivel", "presion", "ma_nivel", "ma_presion")
+INTERVALO_MEDIDAS_S = 10
+
+
+def pendientes(nuevos: dict, enviados: dict, t_envio: dict, ahora: float) -> dict:
+    """Lo que hay que publicar: lo que ha cambiado, y las medidas como mucho cada 10 s
+    (un 4-20 mA real tiene ruido; no hay que llenar el historial de HA)."""
+    out = {}
+    for k, v in nuevos.items():
+        if enviados.get(k) == v:
+            continue
+        if k in MEDIDAS and k in t_envio and ahora - t_envio[k] < INTERVALO_MEDIDAS_S:
+            continue
+        out[k] = v
+    return out
 
 
 class Publicador:

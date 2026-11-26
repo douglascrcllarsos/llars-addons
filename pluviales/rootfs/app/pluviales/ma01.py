@@ -21,14 +21,29 @@ class MA01:
         self.cliente = cliente
         self.dir = direccion
 
+    async def _descartar(self) -> None:
+        """Tras una trama rota se cierra el socket: los bytes sobrantes desplazarían
+        todas las respuestas siguientes y el control quedaría ciego."""
+        cerrar = getattr(self.cliente, "cerrar", None)
+        if cerrar is not None:
+            await cerrar()
+
     async def _leer(self, fc: int, inicio: int, cantidad: int):
         p = m.peticion_leer(self.dir, fc, inicio, cantidad)
         r = await self.cliente.consultar(p, m.longitud_respuesta(fc, cantidad))
-        return m.parsear_bits(r, self.dir, cantidad) if fc == 1 else m.parsear_registros(r, self.dir, fc, cantidad)
+        try:
+            return m.parsear_bits(r, self.dir, cantidad) if fc == 1 else m.parsear_registros(r, self.dir, fc, cantidad)
+        except m.RespuestaInvalida:
+            await self._descartar()
+            raise
 
     async def _escribir(self, peticion: bytes) -> None:
         r = await self.cliente.consultar(peticion, 8)
-        m.comprobar_eco(r, peticion)
+        try:
+            m.comprobar_eco(r, peticion)
+        except m.RespuestaInvalida:
+            await self._descartar()
+            raise
 
     async def modelo(self) -> str:
         regs = await self._leer(3, REG_MODELO, 8)

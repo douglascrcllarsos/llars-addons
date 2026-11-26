@@ -33,7 +33,7 @@ class ServicioFake:
         self.sim.append(d)
         return None if d.get("accion") != "nada" else "Acción desconocida."
 
-    async def probar_conexion(self):
+    async def probar_conexion(self, datos=None):
         return "Responde MA01-XACX0440"
 
 
