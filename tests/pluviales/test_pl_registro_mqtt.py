@@ -37,6 +37,9 @@ def test_descubrimiento():
     for (topic, _), c in zip(msgs, cfgs):
         assert topic == f"homeassistant/{topic.split('/')[1]}/{c['unique_id']}/config"
         assert c["device"]["name"] == "Llars Pluviales"
+        dominio = topic.split("/")[1]
+        assert "object_id" not in c, "object_id deja de funcionar en HA 2026.4"
+        assert c["default_entity_id"] == f"{dominio}.pluviales_{c['unique_id'].removeprefix('llars_pluviales_')}"
         assert ("availability_topic" in c) == (c["unique_id"] != "llars_pluviales_conexion")
     porid = {c["unique_id"].removeprefix("llars_pluviales_"): c for c in cfgs}
     assert porid["modo"]["options"] == ["Apagado", "Automático"]

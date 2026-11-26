@@ -35,7 +35,7 @@ def mensajes_descubrimiento() -> list[tuple[str, str]]:
 
     def ent(dominio, clave, nombre, extra, disponible=True):
         uid = f"{PREFIJO}_{clave}"
-        p = {"unique_id": uid, "object_id": f"pluviales_{clave}", "name": nombre, "device": DISPOSITIVO, **extra}
+        p = {"unique_id": uid, "default_entity_id": f"{dominio}.pluviales_{clave}", "name": nombre, "device": DISPOSITIVO, **extra}
         if dominio != "image":
             p["state_topic"] = topic(clave)
         if disponible:
