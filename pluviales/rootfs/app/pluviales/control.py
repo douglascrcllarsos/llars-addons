@@ -1,8 +1,9 @@
 """Máquina de estados de la bomba. Pura: el tiempo entra por parámetro.
 
 Estados: apagado, espera, marcha, nivel_bajo (ver spec, «Máquina de estados»).
-- Presión con ventana: arranca si presión < arranque; para si presión ≥ paro y
-  ya ha cumplido la marcha mínima.
+- Presión con ventana: arranca si presión < arranque; para si presión lleva el
+  retardo en la parada seguido ≥ paro (si baja, la cuenta vuelve a cero) y ya ha
+  cumplido la marcha mínima.
 - Nivel con ventana: por debajo del mínimo para al momento; no deja arrancar
   hasta el rearme.
 - Paro mínimo: parada, no vuelve a arrancar antes.
@@ -43,6 +44,7 @@ class Control:
         self.t_paro = ahora              # el paro mínimo cuenta desde el arranque
         self.nivel_bajo = False
         self.confirmado = False          # relé leído encendido en esta marcha
+        self.t_presion_alta = None       # desde cuándo la presión está ≥ paro en marcha
         self._ultima = Decision(False, estado)
 
     def paso(self, ahora: float, a: Ajustes, lec: Lectura | None) -> Decision:
@@ -69,10 +71,16 @@ class Control:
         elif prev == "marcha":
             if self.confirmado and not lec.rele_on:
                 nuevo, motivo = "espera", "Paro inesperado: la salida se ha leído apagada sin haberla mandado."
-            elif lec.presion >= a.presion_paro and ahora - self.t_marcha >= a.marcha_min_s:
-                nuevo = "espera"
-                motivo = (f"Presión {_n(lec.presion)} bar ≥ paro ({_n(a.presion_paro)} bar) "
-                          f"tras {int(ahora - self.t_marcha)} s de marcha: paro.")
+            else:
+                if lec.presion < a.presion_paro:
+                    self.t_presion_alta = None
+                elif self.t_presion_alta is None:
+                    self.t_presion_alta = ahora
+                if (self.t_presion_alta is not None and ahora - self.t_presion_alta >= a.retardo_paro_s
+                        and ahora - self.t_marcha >= a.marcha_min_s):
+                    nuevo = "espera"
+                    motivo = (f"Presión {_n(lec.presion)} bar ≥ paro ({_n(a.presion_paro)} bar) "
+                              f"durante {a.retardo_paro_s} s, tras {int(ahora - self.t_marcha)} s de marcha: paro.")
         else:
             nuevo = "espera"
             if prev == "nivel_bajo":
@@ -83,6 +91,8 @@ class Control:
                 nuevo = "marcha"
                 motivo = f"Presión {_n(lec.presion)} bar < arranque ({_n(a.presion_arranque)} bar): arranque."
 
+        if nuevo != "marcha":
+            self.t_presion_alta = None
         if nuevo != prev:
             if prev == "marcha":
                 self.t_paro = ahora
@@ -102,3 +112,9 @@ class Control:
         """(marcha mínima que falta, paro mínimo que falta), para la frase del panel."""
         return (max(0.0, a.marcha_min_s - (ahora - self.t_marcha)),
                 max(0.0, a.paro_min_s - (ahora - self.t_paro)))
+
+    def retardo_falta(self, ahora: float, a: Ajustes) -> float | None:
+        """Segundos del retardo en la parada que faltan, o None si no se está contando."""
+        if self.estado != "marcha" or self.t_presion_alta is None:
+            return None
+        return max(0.0, a.retardo_paro_s - (ahora - self.t_presion_alta))

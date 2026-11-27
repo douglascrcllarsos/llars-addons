@@ -188,3 +188,18 @@ def test_vista_y_esquema(tmp_path):
         assert k in v
     assert v["frase"]["titulo"] == "Apagado"
     assert app.esquema("vertical").startswith("<svg")
+
+
+def test_frase_cuenta_el_retardo_en_la_parada(tmp_path):
+    app, fake, reloj = app_real(tmp_path)
+    poner_ai(fake, presion_bar=1.5)
+
+    async def f():
+        await app.cambiar_ajustes({"modo": "automatico", "marcha_min_s": 0})
+        await ciclos(app, 7, reloj)
+        assert app.vista()["estado"] == "marcha"
+        poner_ai(fake, presion_bar=3.2)
+        await ciclos(app, 4, reloj)
+        texto = app.vista()["frase"]["texto"]
+        assert "para en 7 s" in texto, texto
+    run(f())

@@ -34,6 +34,7 @@ NOMBRES_AJUSTES = {
     "modo": ("Modo", ""), "presion_arranque": ("Presión de arranque", " bar"), "presion_paro": ("Presión de paro", " bar"),
     "nivel_minimo": ("Nivel mínimo", " cm"), "nivel_rearme": ("Nivel de rearme", " cm"),
     "marcha_min_s": ("Marcha mínima", " s"), "paro_min_s": ("Paro mínimo", " s"),
+    "retardo_paro_s": ("Retardo en la parada", " s"),
 }
 TITULOS = {"apagado": "Apagado", "espera": "En espera", "marcha": "En marcha", "nivel_bajo": "Nivel bajo"}
 FALLOS = (ErrorConexion, RespuestaInvalida, ErrorConfiguracion, OSError, asyncio.TimeoutError)
@@ -285,8 +286,13 @@ class Aplicacion:
             cual = "nivel" if v["averia_nivel"] else "presión"
             return {"titulo": TITULOS[e], "texto": f"El sensor de {cual} no da una señal válida. Bomba parada hasta que vuelva."}
         if e == "marcha":
+            falta_ret = self.control.retardo_falta(self.ahora(), a)
+            if falta_ret is not None:
+                falta = max(falta_ret, falta_marcha)
+                return {"titulo": "En marcha", "texto": f"Presión en {_n(a.presion_paro)} bar o más: "
+                                                        f"para en {int(falta + .999)} s si se mantiene."}
             extra = f" (marcha mínima: {int(falta_marcha + .999)} s más)" if falta_marcha > 0 else ""
-            return {"titulo": "En marcha", "texto": f"Para al llegar a {_n(a.presion_paro)} bar{extra}."}
+            return {"titulo": "En marcha", "texto": f"Para cuando la presión lleve {a.retardo_paro_s} s en {_n(a.presion_paro)} bar o más{extra}."}
         p = v["presion"]
         if p is not None and p < a.presion_arranque and falta_paro > 0:
             return {"titulo": "En espera", "texto": f"Presión baja: arranca en {int(falta_paro + .999)} s (paro mínimo)."}

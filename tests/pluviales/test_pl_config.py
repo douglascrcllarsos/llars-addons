@@ -44,7 +44,7 @@ def test_ajustes_por_defecto():
     a = Ajustes()
     assert a.modo == "apagado"
     assert (a.presion_arranque, a.presion_paro, a.nivel_minimo, a.nivel_rearme) == (2.0, 3.0, 30, 50)
-    assert (a.marcha_min_s, a.paro_min_s) == (15, 5)
+    assert (a.marcha_min_s, a.paro_min_s, a.retardo_paro_s) == (15, 5, 10)
     assert a.validar() is None
 
 
@@ -52,6 +52,7 @@ def test_ajustes_por_defecto():
     {"presion_arranque": 3.0, "presion_paro": 3.0},
     {"nivel_minimo": 50, "nivel_rearme": 40},
     {"modo": "manual"}, {"marcha_min_s": 601}, {"paro_min_s": -1}, {"presion_arranque": -0.1},
+    {"retardo_paro_s": 601}, {"retardo_paro_s": -1},
 ])
 def test_ajustes_rechaza_invertidos(cambio):
     assert Ajustes(**cambio).validar()

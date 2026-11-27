@@ -1,7 +1,8 @@
 from pluviales.ajustes import Ajustes
 from pluviales.control import Control, Lectura
 
-AUTO = Ajustes(modo="automatico")   # arranque 2,0 / paro 3,0 bar, mínimo 30 / rearme 50 cm, 15 s / 5 s
+AUTO = Ajustes(modo="automatico", retardo_paro_s=0)   # arranque 2,0 / paro 3,0 bar, mínimo 30 / rearme 50 cm, 15 s / 5 s
+RET = Ajustes(modo="automatico")                      # igual, con el retardo en la parada de fábrica (10 s)
 
 
 def L(presion=2.5, nivel=100, rele=False, an=False, ap=False):
@@ -104,3 +105,43 @@ def test_cambio_de_umbral_en_marcha():
 def test_motivo_solo_al_cambiar():
     c = Control(0)
     assert c.paso(1, AUTO, L(2.5)).motivo is None
+
+
+def test_retardo_paro_presion_mantenida():
+    c = arrancada()                                    # arranca en t=5; marcha mínima cumplida en t=20
+    assert c.paso(20, RET, L(3.1, rele=True)).bomba is True   # empieza la cuenta
+    assert c.paso(29, RET, L(3.2, rele=True)).bomba is True
+    d = c.paso(30, RET, L(3.2, rele=True))
+    assert not d.bomba and d.estado == "espera"
+    assert "durante 10 s" in d.motivo and "tras 25 s de marcha" in d.motivo
+
+
+def test_retardo_paro_vuelve_a_cero_si_baja_la_presion():
+    c = arrancada()
+    c.paso(20, RET, L(3.1, rele=True))
+    c.paso(25, RET, L(2.9, rele=True))                 # se abre un grifo: cuenta a cero
+    c.paso(26, RET, L(3.0, rele=True))                 # vuelve a empezar
+    assert c.paso(35, RET, L(3.1, rele=True)).bomba is True
+    assert c.paso(36, RET, L(3.1, rele=True)).bomba is False
+
+
+def test_retardo_paro_cuenta_durante_la_marcha_minima():
+    c = arrancada()                                    # arranca en t=5
+    c.paso(6, RET, L(3.1, rele=True))                  # la cuenta empieza ya
+    assert c.paso(19, RET, L(3.1, rele=True)).bomba is True   # retardo cumplido, marcha mínima no
+    assert c.paso(20, RET, L(3.1, rele=True)).bomba is False
+
+
+def test_retardo_no_afecta_al_nivel_bajo():
+    c = arrancada()
+    c.paso(20, RET, L(3.1, rele=True))
+    assert c.paso(21, RET, L(3.1, nivel=29, rele=True)).bomba is False
+
+
+def test_retardo_falta_para_el_panel():
+    c = arrancada()
+    assert c.retardo_falta(20, RET) is None
+    c.paso(20, RET, L(3.1, rele=True))
+    assert c.retardo_falta(23, RET) == 7
+    c.paso(24, RET, L(2.9, rele=True))
+    assert c.retardo_falta(24, RET) is None

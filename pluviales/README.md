@@ -7,11 +7,12 @@ conversor Ethernet–RS485 **USR-DR134** en modo transparente (Modbus RTU sobre 
 
 ## Reglas
 
-- **Presión:** arranca al bajar de la presión de arranque y para al llegar a la de paro. Entre
-  las dos, la bomba sigue como estaba (ventana).
+- **Presión:** arranca al bajar de la presión de arranque y para cuando la presión lleva el
+  **retardo en la parada** (10 s) seguido en la de paro o más; si baja antes, la cuenta vuelve
+  a cero. Entre las dos, la bomba sigue como estaba (ventana).
 - **Nivel:** por debajo del mínimo para al momento y no vuelve a arrancar hasta el rearme.
 - **Marcha mínima** (15 s) y **paro mínimo** (5 s) para que el contactor no arranque y pare sin
-  parar. El paro por nivel, por sensor averiado o por pasar a Apagado es inmediato.
+  parar. El paro por nivel, por sensor averiado o por pasar a Apagado es inmediato (sin retardo).
 - **Modos:** Apagado (con el que viene) y Automático.
 - **Sensor averiado:** por debajo de 3,5 mA o por encima de 21 mA, paro y aviso.
 

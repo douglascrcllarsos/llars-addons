@@ -61,10 +61,11 @@ async function pedirEsquema() {
 // ---------- ajustes (bloqueados tras «Editar», como Avanzado en FV) ----------
 const AJ = [
   { k: 'presion_arranque', n: 'Presión de arranque', u: 'bar', st: 0.1, d: 1, tip: 'La bomba arranca cuando la presión baja de este valor.' },
-  { k: 'presion_paro', n: 'Presión de paro', u: 'bar', st: 0.1, d: 1, tip: 'La bomba para al llegar a este valor, si ya ha cumplido la marcha mínima. Tiene que ser mayor que el de arranque.' },
+  { k: 'presion_paro', n: 'Presión de paro', u: 'bar', st: 0.1, d: 1, tip: 'La bomba para cuando la presión se mantiene en este valor o más durante el retardo en la parada, si ya ha cumplido la marcha mínima. Tiene que ser mayor que el de arranque.' },
   { k: 'nivel_minimo', n: 'Nivel mínimo', u: 'cm', st: 5, d: 0, tip: 'Por debajo de este nivel la bomba para al momento, aunque la presión pida agua.' },
   { k: 'nivel_rearme', n: 'Nivel de rearme', u: 'cm', st: 5, d: 0, tip: 'Después de un nivel bajo, la bomba no vuelve a arrancar hasta que el agua llega aquí. Tiene que ser mayor que el mínimo.' },
   { k: 'marcha_min_s', n: 'Marcha mínima', u: 's', st: 1, d: 0, tip: 'Una vez arrancada, la bomba no para por presión antes de este tiempo. El nivel bajo y las averías la paran igual.' },
+  { k: 'retardo_paro_s', n: 'Retardo en la parada', u: 's', st: 1, d: 0, tip: 'Tiempo seguido que la presión tiene que estar en la de paro o más para que la bomba pare. Si baja antes (por ejemplo, se abre un grifo), la cuenta vuelve a cero. No retrasa el paro por nivel bajo, avería o modo Apagado.' },
   { k: 'paro_min_s', n: 'Paro mínimo', u: 's', st: 1, d: 0, tip: 'Una vez parada, la bomba no vuelve a arrancar antes de este tiempo.' },
 ];
 const pend = {};

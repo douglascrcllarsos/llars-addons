@@ -16,6 +16,7 @@ class Ajustes:
     nivel_rearme: float = 50
     marcha_min_s: int = 15
     paro_min_s: int = 5
+    retardo_paro_s: int = 10
 
     def validar(self) -> str | None:
         if self.modo not in MODOS:
@@ -26,7 +27,8 @@ class Ajustes:
             return "La presión de arranque tiene que ser menor que la de paro."
         if self.nivel_minimo >= self.nivel_rearme:
             return "El nivel mínimo tiene que ser menor que el de rearme."
-        for nombre, v in (("marcha mínima", self.marcha_min_s), ("paro mínimo", self.paro_min_s)):
+        for nombre, v in (("marcha mínima", self.marcha_min_s), ("paro mínimo", self.paro_min_s),
+                          ("retardo en la parada", self.retardo_paro_s)):
             if not 0 <= v <= 600:
                 return f"El {nombre} tiene que estar entre 0 y 600 s."
         return None
