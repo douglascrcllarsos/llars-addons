@@ -5,6 +5,29 @@ Todos los cambios notables en este proyecto están documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## 0.17.0 — 2026-11-27
+
+### Añadido
+- **Pantalla de Inicio.** Al abrir Llars Control se ve una tarjeta por módulo (Clima, Aerotermia, VMC y Fotovoltaica), con el dibujo del equipo, tres datos y su estado. Al pulsar una tarjeta se entra en el módulo. Con varias aerotermias hay una sola tarjeta, con flechas para pasar de una máquina a otra. Debajo, el bloque «General»: solo lectura, reiniciar el complemento y la versión.
+- **La instalación se monta desde el panel: «Editar instalación».** En Inicio se añaden y se quitan módulos y se da de alta cada equipo con su conexión: las máquinas de aerotermia (nombre, conexión y si tiene ACS), la VMC (nombre, conexión y dirección Modbus) y el inversor de la fotovoltaica. También se activa el Watchdog y «Solo lectura». Si un dato no vale, se dice junto al campo. Al guardar aparece el aviso «Cambios sin aplicar» con el botón «Reiniciar»; el complemento se reinicia solo y el panel vuelve a Inicio. En una casa nueva, Inicio abre directamente en «Editar instalación».
+- **Ajustes dentro de los módulos.** En **Aerotermia → Avanzado**: qué mandos aparecen en Home Assistant (encender y apagar, modo, consigna de agua, modo silencioso), la consigna mínima y máxima, y cada cuántos segundos se lee la máquina. La VMC estrena la sección **Avanzado**, con cada cuántos segundos se lee. Se guardan al cambiarlos y se aplican al reiniciar el complemento.
+- **Copia automática con respaldo.** La instalación se guarda en un fichero nuevo, `instalacion.yaml`, en la carpeta de configuración del complemento (junto a `termostatos.yaml`); entra en las copias de seguridad de Home Assistant. Cada vez que se guarda, el anterior queda como `instalacion.yaml.anterior`.
+- **Icono y logotipo del complemento.** La tienda de complementos y la ficha de Llars Control en Home Assistant muestran la casa con la hoja de Llar Sostenible. En la barra lateral de Home Assistant, el icono pasa de la bomba de calor a una hoja dentro de un círculo.
+- **Quitar una máquina de aerotermia pide confirmación.** La papelera de cada máquina pregunta «¿Quitar …?» antes de quitarla, igual que al quitar un módulo.
+
+### Cambiado
+- **Navegación sin fila de módulos.** Ya no hay pestañas de módulo arriba. Dentro de un módulo, «‹ Inicio» vuelve a la pantalla de Inicio y el botón con el nombre del módulo despliega los demás. Con varias aerotermias, ese desplegable lista cada máquina y sustituye al selector de máquina.
+- **La pestaña «Configuración» del complemento queda vacía.** Todo lo que había en ella está ahora en el panel: los módulos, las máquinas, la VMC y «Solo lectura» (antes «Escritura habilitada») en Inicio → Editar instalación; los mandos de la aerotermia y los segundos de lectura, en la sección Avanzado de cada módulo.
+- **El complemento arranca aunque un módulo esté mal configurado.** Antes un dato mal puesto impedía arrancar y solo se veía en el registro de Home Assistant. Ahora ese módulo no arranca, su tarjeta dice por qué y ofrece «Editar», y los demás funcionan con normalidad.
+- **Fotovoltaica: el inversor se da de alta en Inicio**, como los demás equipos. La pantalla de Fotovoltaica sin inversor ya no ofrece su asistente de cuatro pasos: lleva a «Editar instalación».
+- El logotipo de Llar Sostenible sale junto a «Llars Control» en la barra.
+
+### Al actualizar una casa ya instalada
+- No hay que hacer nada. La primera vez que arranca esta versión, el complemento copia solo lo que había en la pestaña «Configuración» al fichero `instalacion.yaml` y la casa sigue funcionando con los mismos módulos.
+- Antes de copiar, guarda lo que había en `respaldo/opciones-home-assistant-<fecha>.json`, dentro de la carpeta de configuración del complemento (la de `termostatos.yaml`). El complemento no borra ese fichero nunca; sirve para rehacer la configuración a mano si algo saliera mal.
+- Si el complemento no consigue recuperar la configuración anterior, no da la casa por nueva: arranca sin módulos, Inicio lo avisa y no deja editar. Reiniciar el complemento para que lo reintente.
+- Tras actualizar, abrir Inicio y comprobar que están las mismas tarjetas que antes.
+
 ## 0.16.0 — 2026-11-26
 
 ### Añadido
