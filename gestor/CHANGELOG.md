@@ -7,6 +7,14 @@ y este proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/
 
 ## Sin publicar
 
+## 0.18.1 — 2026-12-03
+
+### Corregido
+- **Aerotermia: el Panel daba la máquina «en espera» con el agua circulando.** Pasaba en instalaciones donde el agua la mueven las bombas de la instalación y la bomba de la máquina está parada. Ahora manda el caudal: si hay caudal, los tubos del esquema van en color, la climatización sale en «Calor» o «Frío» y la ley de agua compara la impulsión con la consigna. La bomba de la máquina se sigue viendo como «OFF».
+
+### Cambiado
+- **Aerotermia → Avanzado → «Ajustes de la máquina»:** si hay ajustes que todavía no se han leído de la máquina, un aviso lo dice y recuerda el botón «Releer parámetros».
+
 ## 0.18.0 — 2026-12-03
 
 ### Añadido
