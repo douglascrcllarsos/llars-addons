@@ -130,20 +130,23 @@ cambiar desde el panel. De fábrica no aparece ninguno. Con varias máquinas, va
 | Mando | Qué aparece en Home Assistant |
 |---|---|
 | **Encender y apagar** | Un interruptor para encender y apagar la máquina. |
-| **Modo** | Un selector de calefacción o refrigeración. |
-| **Consigna de agua** | Una caja numérica para subir o bajar la consigna del agua. |
+| **Desplazamiento de la ley de agua** | Una caja numérica, «Consigna agua», para subir o bajar toda la ley de agua. |
 | **Modo silencioso** | Nada por ahora (ver la nota). |
 
-- **Consigna mínima y máxima** (°C; de fábrica, −5,0 y 5,0): cuánto se puede bajar y subir
-  la consigna desde Home Assistant, respecto a la que tiene la máquina. La mínima tiene que
-  ser menor que la máxima.
+- **Desplazamiento mínimo y máximo** (°C; de fábrica, −5,0 y 5,0): cuánto se puede bajar y
+  subir el desplazamiento desde Home Assistant. El mínimo tiene que ser menor que el máximo.
 - Con «Solo lectura» activado, ningún mando escribe en la máquina aunque aparezca.
+- Desde la 0.18.0 no hay mando «Modo»: calefacción o refrigeración lo decide la máquina
+  según lo que se le pida. En Home Assistant queda el sensor «Modo», de lectura. Al
+  actualizar, el selector antiguo se retira solo.
+- La caja «Consigna agua» conserva su nombre y su entidad en Home Assistant. Lo que mueve
+  es el desplazamiento de la ley de agua, no una temperatura de impulsión.
 
 > **Modo silencioso: retirado desde la v0.2.** El interruptor no se publica en Home
 > Assistant. El registro que conmuta el modo silencioso (`0x4046`) tiene dos valores y la
 > tabla del protocolo se contradice sobre cuál es «encendido». Hasta comprobarlo en una
 > máquina, no se le pone delante al cliente. En el panel sigue disponible, en Aerotermia →
-> Panel → Control, con ese aviso en su ayuda.
+> Panel → Mandos.
 
 ### Aerotermia → Avanzado → Lectura
 
@@ -247,7 +250,7 @@ introducen dos parejas medidas a la vez, *lectura de la VMC → lo que marca el 
 
 El add-on traza la recta entre los dos puntos
 (`corregido = medidor_bajo + (VMC − vmc_bajo) × pendiente`) y nunca devuelve menos de
-400 ppm. «Guardar puntos» guarda la calibración; el interruptor activa o desactiva la
+400 ppm. «Guardar» guarda la calibración; el interruptor activa o desactiva la
 corrección con los puntos guardados. Se rechaza una calibración incoherente: valores fuera
 de 350–2000 ppm, menos de 200 ppm entre las dos lecturas de la VMC, un medidor que no sube
 del punto bajo al alto o una pendiente fuera de 0,30–2,00. Los puntos por defecto son
@@ -597,14 +600,16 @@ Con el módulo Aerotermia en marcha, el add-on publica automáticamente entidade
 - Energía térmica acumulada
 - COP (Coeficiente de Rendimiento)
 - Estado operacional
-- Modo actual
+- Modo actual (calefacción o refrigeración; solo lectura)
 - Código de error
 - Diagnóstico del bus
 
 ### Mandos (solo los que aparecen: Aerotermia → Avanzado)
 - **Encender y apagar:** interruptor
-- **Modo:** selector de calefacción o refrigeración
-- **Consigna de agua:** caja numérica, entre la consigna mínima y la máxima
+- **Desplazamiento de la ley de agua:** caja numérica «Consigna agua», entre el
+  desplazamiento mínimo y el máximo
+- ~~**Modo**~~: retirado en la 0.18.0. El modo lo decide la máquina; se ve en el sensor
+  «Modo actual». La entidad del selector se retira sola al actualizar.
 - ~~**Modo silencioso**~~: retirado en la v0.2 hasta confirmar el registro contra la
   máquina (ver la nota en «Ajustes dentro de cada módulo»). Sigue disponible en el panel.
 
@@ -620,68 +625,177 @@ Las entidades de cada máquina se agrupan bajo un dispositivo llamado «Aeroterm
 ## El módulo Aerotermia en el panel
 
 Se abre desde el menú lateral de Home Assistant (**Llars Control**) → Inicio → tarjeta
-**Aerotermia**. Tiene cuatro secciones: **Panel**, **Puesta en marcha**, **Registro** y
-**Avanzado**.
+**Aerotermia**. Tiene tres secciones: **Panel**, **Registro** y **Avanzado**.
 
-### Secciones
+### Panel
 
-La sección **Panel** enseña:
+De arriba abajo: el esquema de la instalación, los mandos, la ley de agua y las lecturas.
 
-- **Estado Actual:** Marcha, modo, válvula ACS, deshielo
-- **Control:** los mandos del día a día — encendido, modo, consigna, ACS, silencioso,
-  ausencia. Es la escritura rápida y frecuente; para la puesta en marcha completa está
-  la pestaña propia (ver abajo).
-- **Energía:** COP, potencias, energías acumuladas
-- **Temperaturas:** Impulsión, retorno, exterior, ACS
-- **Otros:** Diagnósticos adicionales
-- **Actuadores:** Bomba agua, válvulas, ventilador
-- **Comunicaciones:** Estado de conexión, interfaz (TCP/serie), salud del bus, identificación de máquina
-- **Protección y avería:** lo que está activo ahora; el historial está en **Registro**
+#### Esquema
 
-La sección **Avanzado** tiene, arriba, los ajustes de «Ajustes dentro de cada módulo» y,
-debajo, la tabla completa de registros NASA con búsqueda y filtros, para mirar el bus en
-crudo (ver «Puesta en marcha» abajo).
+Un dibujo de la instalación con los datos de ahora:
 
-### Puesta en marcha
+- **La máquina**, a la izquierda, con su ventilador. Encima, lo que está haciendo:
+  «Calefacción», «Refrigeración», «Agua caliente», «Deshielo» o «Parada». El ventilador
+  gira cuando la máquina está en marcha.
+- **Debajo de la máquina**, el compresor (Hz) y el consumo eléctrico (kW). El consumo sale
+  en amarillo cuando la máquina consume y en gris si es 0 o no hay dato.
+- **Junto a la máquina**, la temperatura exterior, la impulsión, el caudal y el retorno.
+  En el retorno, la bomba (con su porcentaje, si la máquina lo da) y la presión del agua,
+  si hay sensor.
+- **A la derecha**, el depósito de agua caliente sanitaria (temperatura y consigna) y la
+  climatización («Calor», «Frío» o «En reposo»). En una máquina sin depósito de ACS, el
+  dibujo sale sin él.
+- **Los tubos** dicen la temperatura del agua con el color: naranja la más caliente, azul
+  la más fría y gris cuando no circula. Los puntos que corren marcan hacia dónde va el agua.
+- **Sin conexión**, el dibujo se atenúa, enseña los últimos valores y avisa con
+  «Sin conexión con la máquina». Abajo a la derecha dice de cuándo es la última lectura.
 
-Pestaña propia, para la instalación inicial y para cualquier ajuste de instalador
-posterior. Reúne los parámetros de configuración de la máquina (lo que antes eran los FSV
-del mando) agrupados por tema — ley de agua, ACS, apoyos eléctricos, fotovoltaica, etc. —
-cada uno con su nombre en castellano, su explicación y el rango en el que se puede mover.
+En el móvil el dibujo no encoge: se desliza a los lados con el dedo.
 
-**Los cambios no se escriben hasta pulsar «Aplicar».** Cada valor que tocas en la pestaña
-se queda marcado como pendiente; puedes cambiar varios parámetros de varios grupos y se
-envían todos juntos al pulsar el botón. Hasta ese momento la máquina no ha recibido nada:
-puedes cerrar la pestaña o recargar la página y se pierden, sin riesgo.
+#### Mandos
 
-**Un valor marcado «sin confirmar» no es un error de la interfaz.** Significa que el panel
-escribió el registro pero la máquina no ha devuelto ese valor como el vigente. La causa más
-habitual en obra: el mando cableado escribe sobre el mismo bus F1/F2, y si alguien lo tiene
-delante puede pisar el cambio justo después de que el panel lo mande. Esa fila se deja
-marcada a propósito, en vez de darla por buena, para que el técnico compruebe con el mando
-qué ha quedado realmente antes de irse.
+Están siempre a la vista y **se envían a la máquina al tocarlos**. No hay botón de aplicar.
 
-**Los grupos que aparecen en gris no son un fallo de la instalación.** Salen así porque la
-propia máquina ha declarado, en uno de sus parámetros, que ese equipo no existe en esta
-instalación: sin depósito de ACS no hay nada que ajustar en el grupo de ACS, sin resistencia
-de apoyo no hay nada que ajustar en apoyos, sin fotovoltaica no hay nada que ajustar en red.
-El parámetro que reabre cada grupo (por ejemplo, «Hay depósito de ACS») está dentro del
-propio grupo gris, así que sigue siendo accesible: se cambia ese primero y el resto del
-grupo se activa.
+| Mando | Qué hace |
+|---|---|
+| **Climatización** | Enciende o apaga la calefacción y la refrigeración. |
+| **Modo silencioso** | Limita el ruido de la unidad exterior. |
+| **Agua caliente sanitaria** | Enciende o apaga la producción de agua caliente. |
+| **Consigna del depósito** | Temperatura a la que se calienta el depósito. Se cambia con «−» y «+» y se envía al dejar de pulsar. |
 
-La antigua pestaña **FSV se ha retirado**. Sus 101 parámetros están todos aquí, explicados
-y agrupados por tema; los cinco que ninguna documentación de Samsung nombra (FSV 3034,
-4014, 5031, 5032, 5033) están en su propio grupo, «Sin documentar», en solo lectura para no
-perderlos de vista. Lo único que se conservaba de utilidad real de aquella pestaña — la
-lectura en bloque, porque muchos de estos parámetros no llegan por broadcast y hay que
-pedirlos activamente — es ahora el botón **«Leer todo de la máquina»** de esta pantalla.
+- En una máquina sin depósito de ACS solo salen los dos primeros.
+- Si la máquina no acepta un cambio, el panel lo dice en un aviso («rechazado» o
+  «sin confirmar») y el mando vuelve a enseñar lo que tiene la máquina.
+- Con «Solo lectura» activado, o sin conexión, los mandos no envían nada.
 
-**Avanzado es la vista en crudo, no una válvula de escape.** Enseña los 651 registros del
-bus con sus nombres de máquina, para mirar lo que sea; pero **escribir, solo escribe lo que
-está en el catálogo**, exactamente los mismos parámetros que Control y Puesta en marcha y
-con los mismos valores permitidos. Un registro que no esté catalogado no trae botón
-«Editar» y la API lo rechaza. La diferencia con las otras dos pestañas es que aquí no hay
-nombre en castellano, ni explicación, ni agrupación: es la misma escritura, sin ayuda.
+Tres mandos de versiones anteriores ya no están en el Panel:
+
+- **Modo.** Calefacción o refrigeración lo decide la máquina según lo que se le pida. Se
+  sigue viendo, como lectura, en el esquema y en «Temperaturas».
+- **Consigna de impulsión.** La calcula la máquina con la ley de agua. El Panel enseña la
+  consigna calculada.
+- **Desplazamiento de la ley de agua.** Se cambia en «Ley de agua» → «Ajustar».
+
+#### Ley de agua
+
+La máquina calcula a qué temperatura impulsa el agua con la ley de agua y la temperatura
+exterior. El bloque enseña la ley que está en uso (suelo radiante o fancoil):
+
+- **La gráfica.** La línea gruesa es la ley en uso, con su cifra en cada extremo. Si hay
+  desplazamiento, la ley sin desplazar sale en una línea fina de puntos.
+- **La mirilla** (un círculo con cuatro marcas) es la consigna calculada con la
+  temperatura exterior de ahora.
+- **El rombo** blanco es la impulsión actual. Cuanto más cerca de la mirilla, mejor sigue
+  la máquina su consigna.
+- **La franja de cifras**, debajo: consigna calculada, impulsión actual (y cuánto se
+  separa de la consigna), exterior, desplazamiento y ley en uso con sus dos extremos.
+
+«Ocultar» recoge el bloque en una sola línea con la consigna, la impulsión actual, la
+exterior, la ley y el desplazamiento. «Mostrar» lo vuelve a abrir. El panel recuerda la
+última elección en ese navegador.
+
+El rombo no sale cuando no hay impulsión que comparar: con la máquina en espera o
+produciendo agua caliente sanitaria. En refrigeración la gráfica sale atenuada, porque es
+la ley de calefacción y no se está aplicando. En los tres casos lo dice una nota debajo.
+
+**«Ajustar»** abre una ventana con la gráfica en grande y estos valores:
+
+| Valor | Qué es |
+|---|---|
+| **Ley en uso** | Suelo radiante o fancoil. |
+| **Desplazamiento** | Sube o baja toda la ley los grados que se pongan. |
+| **Extremo de frío** | La temperatura exterior más fría de la ley y el agua que le corresponde. |
+| **Extremo templado** | La temperatura exterior más cálida de la ley y el agua que le corresponde. |
+
+- Las dos temperaturas exteriores son las mismas para suelo radiante y para fancoil. La
+  temperatura del agua de cada extremo es propia de cada ley.
+- La gráfica de la ventana se mueve con cada cambio, pero **no se envía nada hasta pulsar
+  «Guardar»**. «Cancelar», la «×» o Escape cierran sin cambiar la máquina.
+- Si la máquina no acepta alguno de los valores, la ventana se queda abierta y dice cuál.
+  Los demás ya están guardados.
+
+Si el bloque dice «Sin datos de la ley de agua», pulsar «Leer de la máquina».
+
+#### Lecturas
+
+Seis bloques. En una máquina sin depósito de ACS no sale el de agua caliente.
+
+| Bloque | Qué enseña |
+|---|---|
+| **Temperaturas** | Impulsión y retorno, el salto entre las dos, la consigna calculada, la exterior y el modo. |
+| **Agua caliente sanitaria** | Temperatura del depósito, consigna y estado («Calentando», «En reposo» o «Apagada»). |
+| **Energía** | COP instantáneo; potencia eléctrica y térmica de ahora; energía eléctrica y térmica de las últimas 24 h; energía acumulada. |
+| **Hidráulica** | Caudal, bomba de agua, presión (si hay sensor), compresor, ventilador y hacia dónde produce la máquina. |
+| **Protección y avería** | Lo que está activo ahora y desde cuándo, y si hay deshielo. El historial está en **Registro**. |
+| **Comunicaciones** | Conexión al bus, interfaz, tramas correctas y con error, reconexiones, máquina y número de serie. |
+
+**Energía de las últimas 24 h.** Es el contador de ahora menos el de hace 24 horas. El
+valor de hace 24 horas sale del historial de Home Assistant. Si Home Assistant no lo tiene
+(complemento recién instalado, o parado a esa hora), sale «—». Se actualiza cada cinco
+minutos.
+
+### Registro
+
+El historial de la máquina, con fecha y hora: protecciones, averías, escrituras, vida del
+bus, acciones del panel y cambios de la instalación. Se filtra por tipo y con el buscador.
+
+### Avanzado
+
+De arriba abajo:
+
+1. **Mandos de esta aerotermia en Home Assistant** y **Lectura**: los ajustes de «Ajustes
+   dentro de cada módulo».
+2. **Ajustes de la máquina**: los parámetros de instalador.
+3. **Registros (avanzado)**: la tabla completa de registros del bus.
+
+#### Ajustes de la máquina
+
+Los parámetros de instalador de la máquina (los FSV del mando y algunos registros más),
+por grupos: agua caliente sanitaria, legionela, apoyos eléctricos, bomba y zonas,
+fotovoltaica y red… Sustituyen a la antigua pestaña «Puesta en marcha».
+
+- **Los grupos salen plegados.** Al pulsar uno se abre; al lado del título dice cuántos
+  ajustes tiene.
+- **Cada ajuste ocupa una línea:** su código, siempre a la vista (el número FSV o la
+  dirección del registro), el nombre, la explicación en la «i», el valor que tiene la
+  máquina y el botón «Cambiar».
+- **«Cambiar»** abre la ventana de escritura de siempre, con las opciones o el rango
+  permitido. Se cambia un ajuste cada vez y se envía al confirmarlo en esa ventana.
+- **El buscador** encuentra un ajuste por su código o por su nombre («3042», «0x4066»,
+  «legionela»). Mientras se busca, salen abiertos los grupos con algún resultado.
+- **«Releer parámetros»** vuelve a pedir todos los valores a la máquina. Tarda unos
+  segundos. Hace falta porque la máquina no envía estos parámetros por su cuenta.
+- Un ajuste marcado «Solo lectura» se ve pero no se puede cambiar.
+
+Ya no hay barra «Aplicar» ni filtros «Solo lo esencial» y «Sin lo raro».
+
+Los grupos «Control diario» y «Emisores y ley de agua de calefacción» no salen aquí: lo
+suyo se maneja en el Panel, con los mandos y con «Ajustar».
+
+**Un cambio «sin confirmar» no es un error del panel.** Significa que el panel escribió
+el valor pero la máquina no lo ha devuelto como vigente. La causa más habitual en obra:
+el mando cableado escribe sobre el mismo bus F1/F2, y si alguien lo tiene delante puede
+pisar el cambio justo después de que el panel lo mande. Comprobar con el mando qué ha
+quedado realmente antes de irse.
+
+**Un grupo atenuado no es un fallo de la instalación.** Sale así porque la propia máquina
+ha declarado, en uno de sus parámetros, que ese equipo no existe: sin depósito de ACS no
+hay nada que ajustar en el grupo de ACS, sin resistencia de apoyo no hay nada que ajustar
+en apoyos. Al abrirlo dice el motivo. El parámetro que lo reactiva (por ejemplo, «Hay
+depósito de ACS») está dentro del propio grupo.
+
+Los parámetros que ninguna documentación de Samsung nombra (FSV 3034, 4014, 5031, 5032 y
+5033) están en su propio grupo, «Sin documentar», en solo lectura.
+
+#### Registros (avanzado)
+
+**Es la vista en crudo, no una válvula de escape.** Enseña los 651 registros del bus con
+sus nombres de máquina, con búsqueda y filtros, para mirar lo que sea; pero **escribir,
+solo escribe lo que está en el catálogo**, exactamente los mismos parámetros que el Panel
+y «Ajustes de la máquina», y con los mismos valores permitidos. Un registro que no esté
+catalogado no trae botón «Editar» y la API lo rechaza. Aquí no hay nombre en castellano,
+ni explicación, ni agrupación: es la misma escritura, sin ayuda.
 
 Si algún día hace falta tocar un registro que el catálogo todavía no conoce, **se añade al
 catálogo** (`gestor/rootfs/app/data/catalogo.yml`), con su etiqueta y su explicación. No
@@ -695,11 +809,12 @@ seguridad que sustituyó a la lista blanca de la v0.1.
 - **Auditoría:** Log completo de cambios (quién, cuándo, valor anterior, valor nuevo)
 
 > El catálogo (`gestor/rootfs/app/data/catalogo.yml`) es la única fuente de qué se puede
-> escribir y **con qué valor**, por las tres vías (Control, Puesta en marcha y Avanzado en
-> el panel; los controles de Home Assistant por MQTT): un registro que no esté catalogado
-> con su etiqueta, su ayuda y sus opciones o su rango no se escribe, y un valor que no esté
-> entre las opciones declaradas —o fuera del rango resuelto— se rechaza y se audita. Lo que
-> no está en el catálogo no se escribe por ninguna parte.
+> escribir y **con qué valor**, por todas las vías (los mandos y la ley de agua del Panel,
+> «Ajustes de la máquina» y «Registros» en Avanzado; los controles de Home Assistant por
+> MQTT): un registro que no esté catalogado con su etiqueta, su ayuda y sus opciones o su
+> rango no se escribe, y un valor que no esté entre las opciones declaradas —o fuera del
+> rango resuelto— se rechaza y se audita. Lo que no está en el catálogo no se escribe por
+> ninguna parte.
 
 ---
 

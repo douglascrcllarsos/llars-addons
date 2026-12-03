@@ -5,6 +5,52 @@ Todos los cambios notables en este proyecto están documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## Sin publicar
+
+## 0.18.0 — 2026-12-03
+
+### Añadido
+- **Aerotermia: esquema de la instalación en el Panel.** Un dibujo con la máquina, el depósito de agua caliente sanitaria y la climatización, y los datos de ahora junto a cada pieza.
+  - Encima de la máquina, lo que está haciendo (calefacción, refrigeración, agua caliente, deshielo o parada). Debajo, el compresor en Hz y el consumo eléctrico en kW: amarillo si consume, gris si es 0 o no hay dato.
+  - Junto a la máquina, la impulsión, el caudal y el retorno. Los tubos dicen la temperatura del agua con el color: naranja la más caliente, azul la más fría, gris si no circula.
+  - En una máquina sin depósito de ACS, el dibujo sale sin él. En el móvil el dibujo no encoge: se desliza a los lados.
+- **Aerotermia: la ley de agua, en el Panel.** Una gráfica con la ley en uso. La mirilla marca la consigna que la máquina calcula con la temperatura exterior de ahora y el rombo, la impulsión actual. Debajo, una franja con las cifras. El bloque se puede ocultar y se queda en una línea.
+- **Aerotermia: «Ajustar» la ley de agua.** Abre una ventana con la gráfica en grande para cambiar la ley en uso (suelo radiante o fancoil), el desplazamiento y los dos extremos. No se envía nada a la máquina hasta pulsar «Guardar».
+- **Aerotermia: energía de las últimas 24 h**, eléctrica y térmica, en el bloque «Energía». Es el contador de ahora menos el de hace 24 horas, que sale del historial de Home Assistant. Si no hay historial, sale «—».
+- **Aerotermia → Avanzado: «Ajustes de la máquina».** Los parámetros de instalador, por grupos plegados. Cada ajuste va en una línea, con su código siempre a la vista (número FSV o dirección del registro), la explicación en la «i», el valor y el botón «Cambiar». Hay un buscador por código o nombre y el botón «Releer parámetros».
+
+### Cambiado
+- **Aerotermia: Panel nuevo.** De arriba abajo: esquema, mandos, ley de agua y lecturas.
+  - Los mandos están siempre a la vista y se envían al tocarlos: Climatización, Modo silencioso, Agua caliente sanitaria y Consigna del depósito. En una máquina sin depósito de ACS salen solo los dos primeros.
+  - Las lecturas van en seis bloques: Temperaturas, Agua caliente sanitaria, Energía, Hidráulica, Protección y avería, y Comunicaciones.
+  - El desplazamiento de la ley de agua ya no es un mando del Panel: se cambia en «Ajustar».
+- **Aerotermia: los ajustes de instalador se cambian de uno en uno**, en Avanzado → «Ajustes de la máquina», con la ventana de escritura de siempre. Los de uso diario y los de la ley de agua de calefacción no salen ahí porque ya están en el Panel.
+- **Aerotermia → Avanzado → Mandos en Home Assistant:** «Consigna de agua» pasa a llamarse «Desplazamiento de la ley de agua», que es lo que mueve. En Home Assistant, la caja «Consigna agua» conserva su nombre y su entidad.
+- **VMC con las piezas comunes del panel.** Primera pantalla del trabajo de dejar los cuatro módulos con el mismo aspecto.
+  - Las tarjetas de «Estado actual», «Temperaturas» y «Comunicaciones» son como las de Fotovoltaica: franja de color arriba, dibujo y cifra grande. Los dibujos sustituyen a las letras («CO₂», «HR», «V»…).
+  - Las ayudas «i» se abren al tocarlas, también en el móvil.
+  - Si una orden falla, el motivo sale en un aviso flotante rojo abajo, en lugar de una línea ámbar al pie de la caja.
+  - «Poner a cero» el contador de filtro pide confirmación en una ventana del panel, con «Cancelar» y «Poner a cero».
+  - «Corrección del CO₂» se abre con el botón «Mostrar» y se cierra con «Ocultar». El botón «Guardar puntos» pasa a llamarse «Guardar».
+- **Fotovoltaica con las piezas comunes del panel.**
+  - «Quitar inversor» es un botón rojo y pide confirmación en una ventana del panel.
+  - Si se pierde la conexión con el inversor, sale una franja roja arriba, como en Aerotermia y VMC.
+  - Los errores salen en el aviso flotante rojo. Antes salían en ámbar, igual que los avisos.
+  - El estado de cada franja horaria es una etiqueta «ON» / «OFF».
+  - Los botones dicen «Guardar» y «Descartar».
+- **Aerotermia:** los errores salen en el aviso flotante rojo, no en una franja al final de la página. El chip dice «Sin conexión» en lugar de «Desconectada».
+- **Mismos botones, interruptores y campos en todo el panel.** Clima, Watchdog, Aerotermia e Inicio usan ya el botón principal (degradado con letra blanca), el secundario gris y el rojo de peligro; el interruptor mediano; los días de la semana cuadrados; los «− / +» dentro de una caja y el mismo selector de vistas.
+- **Las preguntas de confirmación salen en una ventana del panel**, no en la del navegador: quitar una zona del Mapeador, guardar con zonas deshabilitadas, volver del YAML sin guardar, activar o desactivar el Watchdog y reiniciar una antena.
+- Todos los errores del aviso flotante salen en rojo; el ámbar queda para los avisos.
+- En el Mapeador, «Cancelar» pasa a llamarse «Descartar». En los Ajustes del Watchdog, «Guardar ajustes» pasa a «Guardar».
+- Los desplegables «N entradas» de los Registros de Aerotermia, VMC y Fotovoltaica tienen el aspecto de los demás campos.
+
+### Eliminado
+- **Aerotermia: pestaña «Puesta en marcha».** Quedan Panel, Registro y Avanzado. Sus parámetros están en Avanzado → «Ajustes de la máquina». Con ella se van la barra «Aplicar» y los filtros «Solo lo esencial» y «Sin lo raro».
+- **Aerotermia: mando «Modo» del Panel.** Calefacción o refrigeración lo decide la máquina según lo que se le pida. Se sigue viendo como lectura.
+- **Aerotermia: mando «Consigna de impulsión» del Panel.** La calcula la máquina con la ley de agua. El Panel enseña la consigna calculada.
+- **Aerotermia: selector «Modo» en Home Assistant.** Deja de publicarse y su entidad se retira sola al actualizar. Queda el sensor «Modo», de lectura. Tampoco está ya en Avanzado → Mandos en Home Assistant. El resto de entidades no cambia.
+
 ## 0.17.0 — 2026-11-27
 
 ### Añadido
