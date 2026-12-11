@@ -1,5 +1,5 @@
 name: Llars Puente NASA
-version: "0.1.0"
+version: "0.1.1"
 slug: puente
 description: Acceso al bus NASA de la aerotermia desde la red de la casa, con token
 url: https://github.com/douglascrcllarsos/llars-addons
@@ -7,10 +7,9 @@ arch: [aarch64, amd64]
 init: false
 startup: services
 boot: auto
-ports:
-  8899/tcp: 8899
-ports_description:
-  8899/tcp: Puente NASA (TCP, con token)
+# Red del host: escucha en el puerto 8899 de la Raspberry y ve la IP real de
+# cada cliente (con un puerto publicado, todos salen como la pasarela de Docker).
+host_network: true
 # El token no tiene valor por defecto: sin él, el complemento no arranca.
 options:
   conversor_host: "192.168.50.10"

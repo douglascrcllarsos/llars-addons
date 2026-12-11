@@ -9,7 +9,8 @@ def test_config_yaml_valido():
     cfg = yaml.safe_load((RAIZ / "config.yaml").read_text(encoding="utf-8"))
     assert cfg["slug"] == "puente"
     assert "image" not in cfg, "build local: sin imagen prefabricada"
-    assert cfg["ports"] == {"8899/tcp": 8899}
+    # red del host: el registro de escrituras apunta la IP real del cliente
+    assert cfg["host_network"] is True and "ports" not in cfg
     # el token es obligatorio y no tiene valor por defecto: sin él no arranca
     assert cfg["schema"]["token"] == "password"
     assert "token" not in cfg["options"]

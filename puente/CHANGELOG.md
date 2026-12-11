@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 — 2026-12-11
+
+Usa la red del host. Con el puerto publicado por Docker todos los clientes
+aparecían en el registro con la IP de la pasarela (172.30.32.1); ahora se
+apunta la IP real de quien se conecta y de quien escribe.
+
 ## 0.1.0 — 2026-12-11
 
 Primera versión. Publica en la red de la casa el conversor RS-485 de la
