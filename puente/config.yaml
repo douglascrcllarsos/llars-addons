@@ -1,0 +1,27 @@
+name: Llars Puente NASA
+version: "0.1.0"
+slug: puente
+description: Acceso al bus NASA de la aerotermia desde la red de la casa, con token
+url: https://github.com/douglascrcllarsos/llars-addons
+arch: [aarch64, amd64]
+init: false
+startup: services
+boot: auto
+ports:
+  8899/tcp: 8899
+ports_description:
+  8899/tcp: Puente NASA (TCP, con token)
+# El token no tiene valor por defecto: sin él, el complemento no arranca.
+options:
+  conversor_host: "192.168.50.10"
+  conversor_puerto: 8899
+  permitir_escritura: false
+  max_clientes: 4
+  pausa_entre_tramas_ms: 300
+schema:
+  token: password
+  conversor_host: str
+  conversor_puerto: port
+  permitir_escritura: bool
+  max_clientes: int(1,16)
+  pausa_entre_tramas_ms: int(50,5000)

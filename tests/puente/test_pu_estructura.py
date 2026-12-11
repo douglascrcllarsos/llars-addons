@@ -1,0 +1,23 @@
+from pathlib import Path
+
+import yaml
+
+RAIZ = Path(__file__).resolve().parents[2] / "puente"
+
+
+def test_config_yaml_valido():
+    cfg = yaml.safe_load((RAIZ / "config.yaml").read_text(encoding="utf-8"))
+    assert cfg["slug"] == "puente"
+    assert "image" not in cfg, "build local: sin imagen prefabricada"
+    assert cfg["ports"] == {"8899/tcp": 8899}
+    # el token es obligatorio y no tiene valor por defecto: sin él no arranca
+    assert cfg["schema"]["token"] == "password"
+    assert "token" not in cfg["options"]
+    # por defecto no se escribe
+    assert cfg["options"]["permitir_escritura"] is False
+    assert set(cfg["options"]) | {"token"} == set(cfg["schema"])
+
+
+def test_ficheros_arranque():
+    assert (RAIZ / "Dockerfile").is_file()
+    assert (RAIZ / "rootfs" / "app" / "puente" / "__main__.py").is_file()
