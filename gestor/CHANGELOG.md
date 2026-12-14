@@ -7,6 +7,24 @@ y este proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/
 
 ## Sin publicar
 
+## 0.19.0 — 2026-12-14
+
+### Añadido
+
+- **Clima, Panel nuevo.** Esquema de la instalación arriba y tres vistas: «Zonas» (tabla con temperatura, consigna, humedad, modo, salidas y estado), «Actuadores» (un aparato por tarjeta) y «Conexión dispositivos» (conexión, último mensaje, señal y origen de cada aparato).
+- **Forzar una salida con caducidad** (15 min, 1 h, 4 h o hasta que se libere), desde el Panel y desde el Mapeador.
+- **Conexión dispositivos:** columna «Origen» (instancia de Zigbee2MQTT o integración de Home Assistant), buscador y cabeceras que ordenan. Acciones del Watchdog sobre uno o varios termostatos: sondear, pausar, reanudar y «Más acciones».
+- **Zonas:** columna «Humedad» si alguna zona tiene sensor, y cabeceras que ordenan.
+- **Registro de Clima:** una sola lista con lo que hace el motor y lo que hace el Watchdog, con filtros por tipo.
+- **Filtro por fecha en todos los registros** (Aerotermia, VMC, Fotovoltaica y Clima): «Hoy», «Ayer», «7 días» y «Desde / Hasta».
+
+### Cambiado
+
+- **Clima:** las pestañas quedan en Panel · Mapeador · Watchdog · Registro.
+- **Mapeador:** conexiones arriba, destino de cada canal a la vista, resalte al pasar por una zona o un canal, y zoom en el móvil.
+- **Watchdog:** un solo bloque de estado, que lleva dentro los avisos. Las opciones que solo valen para el termostato Aqara W100 no salen en casas sin W100.
+- El registro del motor de Clima se guarda en disco (2000 entradas) y sobrevive a un reinicio del complemento.
+
 ## 0.18.1 — 2026-12-03
 
 ### Corregido
