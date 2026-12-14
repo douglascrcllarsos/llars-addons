@@ -7,6 +7,11 @@ y este proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/
 
 ## Sin publicar
 
+## 0.19.1 — 2026-12-14
+
+### Corregido
+- **Clima → «Conexión dispositivos»: relés que respondían salían «Sin conexión».** Pasaba cuando un interruptor de ajuste del propio relé (la luz de fondo, «Backlight mode») estaba como «desconocido» en Home Assistant. Esos interruptores ya no cuentan: solo las salidas.
+
 ## 0.19.0 — 2026-12-14
 
 ### Añadido
