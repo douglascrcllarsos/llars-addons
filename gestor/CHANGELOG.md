@@ -7,6 +7,16 @@ y este proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/
 
 ## Sin publicar
 
+## 0.20.0 — 2026-12-14
+
+### Añadido
+- **Aerotermia: ley de agua de refrigeración.** El bloque «Ley de agua» lleva un selector «Calefacción | Refrigeración». Abre en la que aplica la máquina (marcada con un punto) y deja ver la otra, con la nota de que ahora no se aplica. «Ajustar» cambia la ley que se está viendo. La ley de refrigeración se lee sola al conectar.
+- **Nombre de la instalación.** Se escribe en Inicio → «Editar instalación» → General. Sale en la barra de arriba, en todas las pantallas, y en la pestaña del navegador. Si está vacío se usa el nombre de la casa en Home Assistant. Cambiarlo no pide reiniciar.
+
+### Cambiado
+- **Aerotermia: la gráfica de la ley de agua ya no lleva el recuadro de «Consigna» e «Impulsión actual» encima.** Tapaba la curva. Las dos cifras y su diferencia siguen en la franja de debajo.
+- **Aerotermia:** en refrigeración, «Consigna calculada» sale de la ley de refrigeración (antes quedaba vacía). Los ajustes de esa ley salen de «Avanzado»: ya están en el Panel.
+
 ## 0.19.1 — 2026-12-14
 
 ### Corregido
