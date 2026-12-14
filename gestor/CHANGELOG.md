@@ -7,6 +7,11 @@ y este proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/
 
 ## Sin publicar
 
+## 0.20.1 — 2026-12-14
+
+### Corregido
+- **Clima → «Conexión dispositivos»: termostatos y relés que respondían salían «Sin conexión».** Pasaba cuando una entidad del aparato que no se usa (un ajuste del termostato como «frost», o un canal libre del relé) estaba como «desconocido» o sin conexión en Home Assistant. Ahora solo cuentan las entidades mapeadas: el termostato de la zona y los canales con un uso.
+
 ## 0.20.0 — 2026-12-14
 
 ### Añadido
