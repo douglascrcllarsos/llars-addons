@@ -7,6 +7,13 @@ y este proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/
 
 ## Sin publicar
 
+## 0.21.0 — 2026-12-14
+
+### Cambiado
+- **Watchdog: la vigilancia por termostato es solo para el Aqara W100.** El detector de silencio, el sondeo, el ciclo de modo, la entrevista automática, la ronda nocturna y la guarda de antena se pensaron para el W100; en otros modelos daban «sin respuesta» y entrevistas sin motivo (el sondeo pide un dato que solo tiene el W100). Ahora los demás termostatos no se sondean, no se ciclan, no entran en la ronda y no cuentan para la guarda de antena. Siguen valiendo para todos los termostatos los límites de consigna, y para toda la instalación la vigilancia de las antenas de Zigbee2MQTT.
+- **Clima → «Conexión dispositivos»: un termostato que no es W100 se ve, sin vigilancia.** Conserva conexión, último mensaje y señal; «Watchdog · 7 d» sale con una raya y no se le ofrecen «Sondear», «Ciclar» ni «Pausar vigilancia» (sí «Entrevistar en Z2M» y la consigna). La selección múltiple pasa a ser «Seleccionar Aqara W100». El Watchdog dice cuántos W100 vigila.
+- **Watchdog: en una casa sin ningún W100 no salen los ajustes de detección por silencio ni de ronda, ni «Ronda ahora».**
+
 ## 0.20.1 — 2026-12-14
 
 ### Corregido
