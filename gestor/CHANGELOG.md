@@ -5,7 +5,16 @@ Todos los cambios notables en este proyecto están documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
-## Sin publicar
+## 0.23.0 — 2026-12-31
+
+### Añadido
+- **Módulo Alarmas.** Vigila todos los módulos y avisa cuando algo falla. Está en todas las instalaciones, es la primera tarjeta de Inicio y tiene una campana en la barra de los demás módulos. Pestañas: Activas, Registro, Configuración y Envío.
+- **Alarmas fijas y personalizadas.** Las fijas vienen con el programa, por módulo; de partida solo están activadas las de «Sin conexión» y las de avería. Las personalizadas avisan de un valor fuera de límite (aerotermia, VMC, inversor o una entidad de Home Assistant), con umbral y valor de vuelta. «Añadir recomendadas» propone las que tienen sentido en cada instalación; ninguna se crea sola.
+- **Envío por Telegram.** Uno o varios grupos de Telegram por instalación, con «Enviar prueba». Un mensaje por alarma, agrupado por minuto, con un tope de 6 mensajes por hora y grupo y reintentos durante 24 horas si no hay internet. El mensaje lleva la dirección de Tailscale de la instalación.
+
+### Cambiado
+- **Aerotermia: «conectada» quiere decir que llegan datos.** Antes bastaba con que el conversor estuviera abierto; ahora, tres minutos sin ningún dato de la máquina cuentan como sin conexión, en Inicio y en las entidades de Home Assistant.
+- El complemento mantiene siempre una conexión con Home Assistant, también en instalaciones sin Clima ni Watchdog: Alarmas la necesita.
 
 ## 0.22.0 — 2026-12-28
 

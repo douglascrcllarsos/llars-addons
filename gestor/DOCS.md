@@ -403,6 +403,100 @@ batería; se muestran solo para consulta.
 
 ---
 
+## Módulo Alarmas
+
+Alarmas vigila todos los módulos de la instalación y avisa cuando algo falla. Está siempre: no se
+activa ni se quita. Es la primera tarjeta de Inicio, y en los demás módulos una campana en la barra
+dice cuántas alarmas hay.
+
+### Cómo vive una alarma
+
+| Estado | Qué significa |
+|---|---|
+| En espera | Se ha visto el fallo, pero aún no ha durado lo bastante. No se avisa. |
+| Activa | El fallo ha durado su tiempo de espera. Se avisa una vez. |
+| Recuperándose | El fallo ha desaparecido. Si vuelve antes de que pase el tiempo de recuperación, la alarma sigue siendo la misma y no se avisa otra vez. |
+
+- Cuando falla algo de lo que dependen otros aparatos (Home Assistant, MQTT, una antena), se avisa
+  de la causa y no de cada aparato.
+- Los cinco primeros minutos tras arrancar el complemento no se abre ninguna alarma.
+- Si de un dato no se sabe nada (el módulo no contesta), la alarma se queda como estaba: «Sin dato»
+  no es «está bien».
+
+### Pestañas
+
+- **Activas:** lo que hay ahora, por módulo.
+- **Registro:** cada alarma con cuándo empezó, cuándo acabó y por qué se cerró.
+- **Configuración:** qué alarmas hay y con qué tiempos.
+- **Envío:** a dónde se mandan.
+
+### Configuración
+
+**Alarmas fijas.** Vienen con el programa, agrupadas por módulo; solo salen las de los módulos de
+esta instalación. De cada una se puede cambiar si está activada, la espera y la recuperación.
+De partida vienen activadas las de «Sin conexión» y las de avería (aerotermia, VMC e inversor); el
+resto, apagadas.
+
+**Alarmas personalizadas.** Para un valor fuera de límite: un dato (de la aerotermia, la VMC, el
+inversor o una entidad de Home Assistant), una condición (mayor o menor que un umbral) y un valor
+de vuelta, que evita que la alarma entre y salga cuando el valor baila alrededor del umbral.
+Máximo 50.
+
+**Añadir recomendadas.** Propone alarmas personalizadas ya rellenas (por ejemplo, presión de agua
+baja) solo para los datos que esta instalación tiene. Nada se crea solo: se marcan y se añaden.
+
+### Envío: dar de alta un grupo de Telegram
+
+Hace falta un bot (uno para toda la empresa vale) y un grupo donde estén los técnicos.
+
+1. En Telegram, abrir una conversación con **@BotFather**.
+2. Escribir `/newbot` y seguir los pasos (nombre y usuario del bot).
+3. Copiar la clave que da al final. Es como una contraseña: no compartirla.
+4. Crear el grupo de Telegram (o usar uno que ya exista) y añadir el bot como un miembro más.
+5. Escribir en el grupo un mensaje que empiece por `/`, por ejemplo `/hola`.
+6. En un navegador, abrir `https://api.telegram.org/bot<CLAVE>/getUpdates`, con la clave en lugar
+   de `<CLAVE>`.
+7. Buscar `"chat":{"id":` : el número que sigue, con su signo menos, es el identificador del grupo
+   (por ejemplo `-1001234567890`).
+8. En Llars Control: Alarmas → Envío → «Añadir grupo de Telegram».
+9. Poner un nombre, la clave del bot y el identificador del grupo, y «Guardar».
+10. Abrir el grupo recién creado y pulsar «Enviar prueba». Debe llegar «PRUEBA · nombre de la
+    instalación».
+
+El mismo bot sirve para todas las instalaciones; cada una puede escribir en el mismo grupo o en
+uno distinto. Una vez guardada, de la clave solo se ven los cuatro últimos caracteres.
+
+### Qué llega y cuándo
+
+- Un mensaje cuando una alarma pasa a activa. No se repite mientras siga activa.
+- Las alarmas que saltan en el mismo minuto llegan juntas en un mensaje.
+- Como mucho 6 mensajes por hora y grupo; lo que no cabe espera y sale junto.
+- Sin internet, se reintenta (al minuto, a los 2, a los 5 y luego cada 15) durante 24 horas.
+- Telegram no depende de la VPN: basta con que la instalación tenga internet.
+- Al instalar, las alarmas que ya estaban activas llegan en un solo mensaje, «Alarmas ya activas
+  al instalar», después del primer mensaje que llegue al grupo.
+
+### Enlace en el mensaje
+
+Cada mensaje acaba con la dirección para abrir la instalación. Es la de Tailscale: al abrir
+Alarmas → Envío desde Tailscale el campo sale relleno y se guarda con «Guardar». Desde la red
+local no se rellena. Se puede corregir a mano.
+
+### Si «Enviar prueba» falla
+
+| Mensaje | Qué mirar |
+|---|---|
+| clave del bot no válida | La clave está mal copiada o el bot se ha borrado. |
+| grupo no encontrado | El identificador está mal; suele faltar el signo menos. |
+| el bot no está en el grupo | Añadir el bot al grupo, o lo han echado. |
+| Telegram respondió 400 | El grupo ha pasado a «supergrupo» y su identificador ha cambiado: repetir los pasos 5 a 7. |
+| sin internet / sin respuesta de Telegram | La instalación no llega a internet. |
+
+### Dónde se guarda
+
+- `/config/alarmas.yaml`: qué alarmas hay y sus tiempos. Va en las copias de seguridad de Home Assistant.
+- `/data/alarmas/`: estado, registro y grupos de envío (con la clave del bot).
+
 ## Mapeador de Clima: zonas deshabilitadas (`habilitada`)
 
 El mapeador deja guardar zonas a medias o con conflicto (sin termostato, sin
